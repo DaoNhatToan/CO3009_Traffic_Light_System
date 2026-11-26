@@ -67,12 +67,26 @@ void Error_Handler(void);
 #define USART_RX_GPIO_Port GPIOA
 #define LD2_Pin GPIO_PIN_5
 #define LD2_GPIO_Port GPIOA
+#define TL2_B_Pin GPIO_PIN_10
+#define TL2_B_GPIO_Port GPIOB
+#define BTN3_Pin GPIO_PIN_7
+#define BTN3_GPIO_Port GPIOC
+#define BTN1_Pin GPIO_PIN_8
+#define BTN1_GPIO_Port GPIOA
+#define BTN2_Pin GPIO_PIN_9
+#define BTN2_GPIO_Port GPIOA
 #define TMS_Pin GPIO_PIN_13
 #define TMS_GPIO_Port GPIOA
 #define TCK_Pin GPIO_PIN_14
 #define TCK_GPIO_Port GPIOA
-#define SWO_Pin GPIO_PIN_3
-#define SWO_GPIO_Port GPIOB
+#define TL1_A_Pin GPIO_PIN_3
+#define TL1_A_GPIO_Port GPIOB
+#define TL2_A_Pin GPIO_PIN_4
+#define TL2_A_GPIO_Port GPIOB
+#define TL1_B_Pin GPIO_PIN_5
+#define TL1_B_GPIO_Port GPIOB
+#define BTN4_Pin GPIO_PIN_6
+#define BTN4_GPIO_Port GPIOB
 /* USER CODE BEGIN Private defines */
 
 /* USER CODE END Private defines */

@@ -71,22 +71,20 @@ void HAL_TIM_PeriodElapsedCallback(
     }
 }
 
-// LED PA5 nhay
-void toggle_PA5(void)
+void timer_test_task(void)
 {
-    HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+    if (isTimerExpired(0))
+    {
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+
+        clearTimer(0);
+        setTimer(0, 1000);
+    }
 }
 
-// LED PC9 nhay
-void toggle_PC9(void)
+void button_task(void)
 {
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_9);
-}
-
-// Task chi chay mot lan
-void one_shot_test(void)
-{
-    one_shot_count++;
+    button_read();
 }
 /* USER CODE END 0 */
 
@@ -118,11 +116,22 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_USART2_UART_Init();
   MX_I2C1_Init();
   MX_TIM2_Init();
 
   SCH_Init();
+  timer_init();
+  button_init();
+  traffic_init();
+
+  LCD_Init();
+  DHT20_Init();
+
+  SCH_Add_Task(timer_task, 1, 1);
+  SCH_Add_Task(button_task, 1, 1);
+
+  SCH_Add_Task(sensor_task, 200, 200);
+  SCH_Add_Task(main_display_task, 100, 100);
 
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE BEGIN 2 */
@@ -134,7 +143,7 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-
+      SCH_Dispatch_Tasks();
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
