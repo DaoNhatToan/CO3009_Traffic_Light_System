@@ -7,9 +7,6 @@ typedef struct
     uint16_t pin;
 } TrafficPin;
 
-// Ví dụ tên User Label trong CubeMX:
-// TL1_A, TL1_B, TL2_A, TL2_B
-
 static const TrafficPin traffic_pins[4] =
 {
     {TL1_A_GPIO_Port, TL1_A_Pin},
@@ -20,7 +17,9 @@ static const TrafficPin traffic_pins[4] =
 
 void traffic_init(void)
 {
-    traffic_all_off();
+    /* Start in a safe state while the other peripherals initialize. */
+    traffic_set(1, RED);
+    traffic_set(2, RED);
 }
 
 static void traffic_write(
@@ -47,23 +46,26 @@ void traffic_set(uint8_t route, TrafficState state)
     if (route < 1 || route > 2)
         return;
 
-    /*
-     * TODO:
-     * Dien bang ma GPIO theo bang to hop
-     * tin hieu den tai muc 3.2 PDF.
-     *
-     * Khong tu y gan ma den khi chua doi chieu
-     * voi mach thuc te.
-     */
-
-    switch (route)
+    uint8_t pattern;
+    switch (state)
     {
-        case 1:
-            // Dieu khien tuyen 1
+        case RED:
+            pattern = 0x03;
             break;
-
-        case 2:
-            // Dieu khien tuyen 2
+        case GREEN:
+            pattern = 0x02;
             break;
+        case YELLOW:
+            pattern = 0x01;
+            break;
+        case OFF:
+            pattern = 0x00;
+            break;
+        default:
+            return;
     }
+
+    uint8_t index = (route - 1) * 2;
+    traffic_write(index, (pattern & 0x02) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    traffic_write(index + 1, (pattern & 0x01) ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }

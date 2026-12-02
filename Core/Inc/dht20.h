@@ -13,6 +13,8 @@ typedef struct
 
 HAL_StatusTypeDef DHT20_Init(void);
 
+HAL_StatusTypeDef DHT20_StartMeasurement(void);
+
 HAL_StatusTypeDef DHT20_Read(DHT20_Data *data);
 
 #endif

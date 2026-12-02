@@ -9,6 +9,7 @@ Release/
 *.hex
 *.bin
 *.map
+*.su
 
 # IDE temporary files
 .metadata/

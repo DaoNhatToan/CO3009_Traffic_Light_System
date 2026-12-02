@@ -5,6 +5,15 @@
 
 #define BUTTON_COUNT 5
 
+typedef enum
+{
+    BUTTON_MODE = 0,
+    BUTTON_SELECT,
+    BUTTON_DECREASE,
+    BUTTON_INCREASE,
+    BUTTON_USER
+} ButtonIndex;
+
 void button_init(void);
 
 void button_read(void);

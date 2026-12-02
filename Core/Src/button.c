@@ -10,6 +10,7 @@ typedef struct
     GPIO_TypeDef *port;
     uint16_t pin;
 
+    uint8_t pressed_level;
     uint8_t state;
     uint8_t counter;
 
@@ -22,18 +23,21 @@ typedef struct
 
 static Button_t buttons[BUTTON_COUNT] =
 {
-    {BTN_1_GPIO_Port, BTN_1_Pin, 1, 0, 0, 0, 0},
-    {BTN_2_GPIO_Port, BTN_2_Pin, 1, 0, 0, 0, 0},
-    {BTN_3_GPIO_Port, BTN_3_Pin, 1, 0, 0, 0, 0},
-    {BTN_4_GPIO_Port, BTN_4_Pin, 1, 0, 0, 0, 0},
-    {USER_BTN_GPIO_Port, USER_BTN_Pin, 1, 0, 0, 0, 0}
+    {BTN1_GPIO_Port, BTN1_Pin, GPIO_PIN_RESET, 1, 0, 0, 0, 0},
+    {BTN2_GPIO_Port, BTN2_Pin, GPIO_PIN_RESET, 1, 0, 0, 0, 0},
+    {BTN3_GPIO_Port, BTN3_Pin, GPIO_PIN_RESET, 1, 0, 0, 0, 0},
+    {BTN4_GPIO_Port, BTN4_Pin, GPIO_PIN_RESET, 1, 0, 0, 0, 0},
+    {B1_GPIO_Port, B1_Pin, GPIO_PIN_SET, 0, 0, 0, 0, 0}
 };
 
 void button_init(void)
 {
     for (uint8_t i = 0; i < BUTTON_COUNT; i++)
     {
-        buttons[i].state = 1;
+        buttons[i].state = HAL_GPIO_ReadPin(
+            buttons[i].port,
+            buttons[i].pin
+        );
         buttons[i].counter = 0;
         buttons[i].pressed_flag = 0;
         buttons[i].long_press_flag = 0;
@@ -60,8 +64,7 @@ void button_read(void)
                 buttons[i].state = raw;
                 buttons[i].counter = 0;
 
-                // Nhan nut: Active Low
-                if (raw == GPIO_PIN_RESET)
+                if (raw == buttons[i].pressed_level)
                 {
                     buttons[i].pressed_flag = 1;
                     buttons[i].hold_time = 0;
@@ -79,14 +82,14 @@ void button_read(void)
         }
 
         // Phat hien nhan giu
-        if (buttons[i].state == GPIO_PIN_RESET)
+        if (buttons[i].state == buttons[i].pressed_level)
         {
             if (buttons[i].hold_time < LONG_PRESS_TIME)
             {
                 buttons[i].hold_time++;
             }
 
-            if (buttons[i].hold_time >= LONG_PRESS_TIME)
+            if (buttons[i].hold_time == LONG_PRESS_TIME)
             {
                 buttons[i].long_press_flag = 1;
             }

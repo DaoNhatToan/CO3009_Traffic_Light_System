@@ -14,6 +14,8 @@ void timer_update_10ms(void);
 
 uint8_t isTimerExpired(uint8_t index);
 
+uint32_t timer_remaining_seconds(uint8_t index);
+
 void clearTimer(uint8_t index);
 
 #endif

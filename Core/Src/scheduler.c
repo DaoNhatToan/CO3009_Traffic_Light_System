@@ -1,10 +1,11 @@
 #include "scheduler.h"
 #include "stm32f1xx.h"
 
-static sTask SCH_tasks_G[SCH_MAX_TASKS];
+static volatile sTask SCH_tasks_G[SCH_MAX_TASKS];
 
-static uint32_t SCH_count = 0;
+static volatile uint32_t SCH_count = 0;
 static uint32_t SCH_nextTaskID = 1;
+static uint8_t SCH_periodicSlotReserved = 0;
 
 
 static void SCH_Insert_Task(
@@ -13,6 +14,12 @@ static void SCH_Insert_Task(
     uint32_t period,
     uint32_t taskID)
 {
+    /* A periodic task reserves a slot while its callback is running. */
+    if (SCH_count >= SCH_MAX_TASKS)
+    {
+        return;
+    }
+
     uint32_t newDelay = delay;
     uint32_t index = 0;
 
@@ -50,6 +57,7 @@ void SCH_Init(void)
 
     SCH_count = 0;
     SCH_nextTaskID = 1;
+    SCH_periodicSlotReserved = 0;
 
     for (uint32_t i = 0; i < SCH_MAX_TASKS; i++)
     {
@@ -75,7 +83,8 @@ uint32_t SCH_Add_Task(
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
 
-    if (SCH_count >= SCH_MAX_TASKS)
+    uint32_t taskLimit = SCH_MAX_TASKS - SCH_periodicSlotReserved;
+    if (SCH_count >= taskLimit)
     {
         __set_PRIMASK(primask);
         return 0;
@@ -109,7 +118,7 @@ uint32_t SCH_Add_Task(
     SCH_tasks_G[index].pTask = pFunc;
     SCH_tasks_G[index].Delay = newDelay;
     SCH_tasks_G[index].Period = PERIOD;
-    SCH_tasks_G[index].RunMe = 0;
+    SCH_tasks_G[index].RunMe = (DELAY == 0U);
     SCH_tasks_G[index].TaskID = newID;
 
     SCH_count++;
@@ -190,7 +199,7 @@ void SCH_Dispatch_Tasks(void)
         __disable_irq();
 
         if (SCH_count == 0 ||
-            SCH_tasks_G[0].Delay > 0)
+            SCH_tasks_G[0].RunMe == 0)
         {
             __set_PRIMASK(primask);
             break;
@@ -211,12 +220,19 @@ void SCH_Dispatch_Tasks(void)
         }
 
         SCH_count--;
+        SCH_periodicSlotReserved = (taskPeriod > 0);
 
         SCH_tasks_G[SCH_count].pTask = 0;
         SCH_tasks_G[SCH_count].Delay = 0;
         SCH_tasks_G[SCH_count].Period = 0;
         SCH_tasks_G[SCH_count].RunMe = 0;
         SCH_tasks_G[SCH_count].TaskID = 0;
+
+        /* Delta-queue entries at the same deadline are due together. */
+        if (SCH_count > 0 && SCH_tasks_G[0].Delay == 0)
+        {
+            SCH_tasks_G[0].RunMe = 1;
+        }
 
         __set_PRIMASK(primask);
 
@@ -227,7 +243,13 @@ void SCH_Dispatch_Tasks(void)
 
         if (taskPeriod > 0)
         {
-            SCH_Add_Task(taskFunction, taskPeriod, taskPeriod);
+            primask = __get_PRIMASK();
+            __disable_irq();
+            SCH_Insert_Task(
+                taskFunction, taskPeriod, taskPeriod, taskID
+            );
+            SCH_periodicSlotReserved = 0;
+            __set_PRIMASK(primask);
         }
     }
 }
